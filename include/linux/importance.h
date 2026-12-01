@@ -5,6 +5,13 @@
 
 #include <linux/types.h>
 
+/*
+ * bit layout of ->bits:
+ *   [0..N]   refcount
+ *   [N+1]    IMPORTANCE_F_DEAD     (object is being torn down)
+ *   [N+2]    IMPORTANCE_F_COALESCED
+ */
+
 struct kern_importance {
 	atomic_t                           bits;      
 	u32                                made;      

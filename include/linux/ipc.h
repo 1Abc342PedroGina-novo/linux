@@ -14,20 +14,17 @@ struct task_struct;
 
 struct ipc_perm_space {
 	spinlock_t    is_lock;
-	refcnt_t is_bits;      
+	refcount_t is_bits;      
 	u32 table_hashed;
 	u32 table_free;  
 	unsigned int    is_entropy:1;
-	struct bool_gen is_prng;
 	unsigned long   is_policy;    
 	struct task_struct*        owner;      
 	u32     is_label;      
 	u32 is_low_mod;   
 	u32 is_high_mod;  
-
 	u32 is_table_size_soft_limit;
 	u32 is_table_size_hard_limit; 
-	struct atomic is_telemetry;   /* rate limit each type of telemetry to once per space */
 };
 /* used by in-kernel data structures */
 struct kern_ipc_perm {

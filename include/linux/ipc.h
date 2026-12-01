@@ -27,9 +27,34 @@ struct ipc_perm_space {
 	u32 is_table_size_soft_limit;
 	u32 is_table_size_hard_limit; 
 };
+
+
+struct ipc_kobject { //For SysFS
+	union {
+		struct {
+			enum IPC_TYPE      state;
+			u8                 filtered  : 1;
+			u8                 unused1 : 4;
+			spinlock_t                    lock;
+			u8                 unused2;
+		};
+		u32               io_bits;
+	};
+	refcount_t                    atomic_reference;
+	union {
+		/* these are dPACed when on a port header */
+		const void                     *iol_pointer;
+		unsigned long                   ioo_value;
+		struct kobject			*kobject;
+		ktime_t				time;
+	};
+};
+
+
 /* used by in-kernel data structures */
 struct kern_ipc_perm {
 	struct ipc_perm_space		*space;
+	struct ipc_kobject		*sysfs_kobject;
 	wait_queue_head_t wq;
 	spinlock_t	lock;
 	bool		deleted;
@@ -90,25 +115,5 @@ enum IPC_TYPE {
 	IPC_REPLY
 };
 
-struct ipc_kobject {
-	union {
-		struct {
-			enum IPC_TYPE      state;
-			u8                 filtered  : 1;
-			u8                 unused1 : 4;
-			spinlock_t                    lock;
-			u8                 unused2;
-		};
-		u32               io_bits;
-	};
-	refcount_t                    atomic_reference;
-	union {
-		/* these are dPACed when on a port header */
-		const void                     *iol_pointer;
-		unsigned long                   ioo_value;
-		struct kobject			*kobject;
-		ktime_t				time;
-	};
-};
 
 #endif /* _LINUX_IPC_H */

@@ -28,7 +28,7 @@ struct kern_msg {
 		struct {
 			u32   small_data[IKM_SMALL_MSG_SIZE / 4];
 			void *kdata;
-			void __user *kdata;
+			void __user *udata;
 			u32	size;
 		} __attribute__((packed, aligned(4)));
 	};

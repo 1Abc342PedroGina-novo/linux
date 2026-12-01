@@ -152,6 +152,18 @@ struct mqueue_inode_info {
 	struct ext_wait_queue e_wait_q[2];
 
 	unsigned long qsize; /* size of queue in memory (sum of all msgs) */
+	struct list_head    messages;
+	struct file		*filp;
+	 char*        receiver_name;
+	u32              msgcount;
+	u16                qlimit;
+	u32              context;
+	struct msg_msg	*msg;
+	struct kern_ipc_perm	*perm;
+	union {
+		struct klist            klist;
+		struct task_struct 	*p;
+	};
 };
 
 static struct file_system_type mqueue_fs_type;
@@ -1681,6 +1693,148 @@ out_sysctl:
 out_kmem:
 	kmem_cache_destroy(mqueue_inode_cachep);
 	return error;
+}
+
+ */
+static void __mqueue_send(struct mqueue_inode_info *mqueue,
+			  struct msg_msg *msg)
+{
+	struct kern_ipc_perm *perm = mqueue->perm;
+	wait_queue_head_t *waitq = &perm->wq;
+	struct kern_msg *kmsg = msg->msg;          /* payload Linux */
+	bool destroy_msg = false;
+	struct task_struct *receiver = NULL;
+	unsigned int msize, tsize, asize;
+	unsigned long flags;
+
+	spin_lock_irqsave(&mqueue->lock, flags);
+
+	/*
+	 * Equivalente ao "port->active" do Mach: no Linux a fila
+	 * está morta se perm->deleted foi setado ou se o refcount
+	 * do namespace de IPC caiu a zero.
+	 */
+	if (perm->deleted || !refcount_read(&perm->refcount)) {
+		destroy_msg = true;
+		goto out_unlock;
+	}
+
+	for (;;) {
+		/*
+		 * Em Linux não existe waitq_wakeup64_identify_locked().
+		 * O análogo é pegar o primeiro waiter da wait queue
+		 * (que já está dormindo em wait_event_interruptible)
+		 * e acordá-lo. Usamos wake_up_interruptible_sync_poll()
+		 * ou, mais próximo do original, selecionamos o waiter
+		 * manualmente via wait_queue_entry.
+		 */
+		receiver = NULL;
+		if (!waitqueue_active(waitq)) {
+			/*
+			 * Ninguém esperando: a mensagem fica na fila.
+			 * Isto corresponde ao branch "receiver == NULL"
+			 * do original.
+			 */
+			if (mqueue->msgcount == 0) {
+				/*
+				 * Fila vazia + porta inativa: descarta.
+				 * (No Linux isso só acontece se a fila foi
+				 * marcada deleted entre o send e o lock.)
+				 */
+				destroy_msg = true;
+			} else {
+				/*
+				 * Enfileira na lista de mensagens e na
+				 * árvore rb (por prioridade), como o
+				 * ipc_kmsg_enqueue_qos() do XNU.
+				 */
+				list_add_tail(&msg->m_list, &mqueue->messages);
+				if (kmsg && kmsg->importance)
+					list_add_tail(&kmsg->inheritance,
+						      &kmsg->importance->msgs);
+				mqueue->qsize += msg->m_ts;
+				mqueue->msgcount++;
+			}
+			break;
+		}
+
+		/*
+		 * Escolhe um waiter (Linux: primeiro da wait queue).
+		 * Não há estado MACH_RCV_IN_PROGRESS; verificamos
+		 * se o task ainda quer receber (não foi sinalizado).
+		 */
+		receiver = list_first_entry_or_null(&waitq->head,
+						    struct wait_queue_entry,
+						    entry)->private;
+		if (!receiver || signal_pending(receiver)) {
+			/*
+			 * Equivalente ao "ith_state != MACH_RCV_IN_PROGRESS":
+			 * apenas acorda e procura outro.
+			 */
+			if (receiver)
+				wake_up_process(receiver);
+			continue;
+		}
+
+		/*
+		 * Calcula tamanhos, no modelo Linux:
+		 *  - msize  = msg->m_ts               (tamanho do texto)
+		 *  - tsize  = sizeof(struct msg_msg)  (trailer)
+		 *  - asize  = kmsg ? kmsg->aux_size : 0
+		 */
+		msize = msg->m_ts;
+		tsize = sizeof(struct msg_msg);
+		asize = kmsg ? kmsg->aux_size : 0;
+
+		/*
+		 * Verificação de "too large": no Linux isso é feito
+		 * comparando com o buffer do receiver (que aqui vem
+		 * do kern_importance / kern_msg). Como não temos
+		 * ith_recv_bufs, usamos o buffer_size do kern_msg
+		 * do próprio receiver (se houver).
+		 */
+		if (kmsg && kmsg->buffer_size &&
+		    (msize + tsize + asize) > kmsg->buffer_size) {
+			/* Sinaliza erro de "too large" via errno no task */
+			set_tsk_thread_flag(receiver, TIF_MSG_TOO_LARGE);
+			/* Não entrega a mensagem; acorda e tenta outro */
+			wake_up_process(receiver);
+			continue;
+		}
+
+		/*
+		 * Entrega direta: como no XNU, coloca a mensagem no
+		 * slot do receiver. No Linux não existe ith_kmsg; o
+		 * análogo é gravar em mqueue->msg (campo fornecido
+		 * na struct) e acordar o receiver.
+		 */
+		mqueue->msg = msg;
+		/* seqno: o Linux usa mqueue->attr.mq_curmsgs como base */
+		mqueue->context = mqueue->context + 1;
+
+		wake_up_process(receiver);
+
+		/*
+		 * Como a mensagem foi entregue diretamente, não
+		 * precisamos do "slot reservado" (msgcount já foi
+		 * incrementado pelo caller, como no XNU).
+		 */
+		break;
+	}
+
+out_unlock:
+	/*
+	 * "waitq_clear_promotion_locked": no Linux não há
+	 * promoção de prioridade de wait queue equivalente;
+	 * apenas liberamos o lock.
+	 */
+	spin_unlock_irqrestore(&mqueue->lock, flags);
+
+	if (destroy_msg)
+		free_msg(msg);
+
+	/* counter_inc(&current_task()->messages_sent) -> */
+	this_cpu_inc(current->signal->messages_sent);
 }
 
 device_initcall(init_mqueue_fs);

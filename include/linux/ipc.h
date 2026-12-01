@@ -11,6 +11,7 @@
 #include <linux/refcount.h>
 
 struct task_struct;
+struct kobject;
 
 struct ipc_perm_space {
 	spinlock_t    is_lock;
@@ -74,5 +75,40 @@ struct kern_ipc_perm {
 	u32              ip_sorights;
 
 } ____cacheline_aligned_in_smp __randomize_layout;
+
+enum IPC_TYPE {
+	IPC_PERM,
+	IPC_KOBJECT, //SysFS
+	IPC_MSG,
+	IPC_MQUEUE,
+	IPC_UTIL,
+	IPC_SEM,
+	IPC_TASK_STRUCT,
+	IPC_SHM,
+	IPC_SERVICE,
+	IPC_ANSWER,
+	IPC_REPLY
+};
+
+struct ipc_kobject {
+	union {
+		struct {
+			enum IPC_TYPE      state;
+			u8                 filtered  : 1;
+			u8                 unused1 : 4;
+			spinlock_t                    lock;
+			u8                 unused2;
+		};
+		u32               io_bits;
+	};
+	refcount_t                    atomic_reference;
+	union {
+		/* these are dPACed when on a port header */
+		const void                     *iol_pointer;
+		unsigned long                   ioo_value;
+		struct kobject			*kobject;
+		ktime_t				time;
+	};
+};
 
 #endif /* _LINUX_IPC_H */

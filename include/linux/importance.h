@@ -11,6 +11,17 @@
  *   [N+1]    IMPORTANCE_F_DEAD     (object is being torn down)
  *   [N+2]    IMPORTANCE_F_COALESCED
  */
+#define IMPORTANCE_REFCNT_BITS   30
+#define IMPORTANCE_REFCNT_MASK   ((1U << IMPORTANCE_REFCNT_BITS) - 1)
+
+#define IMPORTANCE_F_DEAD        (1U << (IMPORTANCE_REFCNT_BITS + 1))
+#define IMPORTANCE_F_COALESCED   (1U << (IMPORTANCE_REFCNT_BITS + 2))
+
+#define IMPORTANCE_INHERITED		BIT(0)
+#define IMPORTANCE_TRANSITION		BIT(1)
+#define IMPORTANCE_COALESCED		BIT(2)
+#define IMPORTANCE_SELF_REF		BIT(3)
+#define IMPORTANCE_DROPPED		BIT(4)
 
 struct kern_importance {
 	atomic_t                           bits;      

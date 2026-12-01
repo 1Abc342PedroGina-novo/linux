@@ -18,7 +18,7 @@ struct kern_importance {
 	struct list_head                   msgs;    
 	u32                                externcnt; 
 	u32                                externdrop; 
-#ifdef CONFIG_DEBUG_INFO
+#ifdef CONFIG_IMPORTANCE_DEBUG
 	u32                                refs_added;                   
 	u32                                refs_added_inherit_from;    
 	u32                                refs_added_transition;        

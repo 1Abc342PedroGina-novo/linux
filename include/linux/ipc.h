@@ -28,6 +28,19 @@ struct ipc_perm_space {
 	u32 is_table_size_hard_limit; 
 };
 
+enum IPC_TYPE {
+	IPC_PERM,
+	IPC_KOBJECT, //SysFS
+	IPC_MSG,
+	IPC_MQUEUE,
+	IPC_UTIL,
+	IPC_SEM,
+	IPC_TASK_STRUCT,
+	IPC_SHM,
+	IPC_SERVICE,
+	IPC_ANSWER,
+	IPC_REPLY
+};
 
 struct ipc_kobject { //For SysFS
 	union {
@@ -101,19 +114,6 @@ struct kern_ipc_perm {
 
 } ____cacheline_aligned_in_smp __randomize_layout;
 
-enum IPC_TYPE {
-	IPC_PERM,
-	IPC_KOBJECT, //SysFS
-	IPC_MSG,
-	IPC_MQUEUE,
-	IPC_UTIL,
-	IPC_SEM,
-	IPC_TASK_STRUCT,
-	IPC_SHM,
-	IPC_SERVICE,
-	IPC_ANSWER,
-	IPC_REPLY
-};
 
 
 #endif /* _LINUX_IPC_H */

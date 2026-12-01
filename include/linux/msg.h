@@ -7,6 +7,7 @@
 #include <linux/list.h>
 #include <uapi/linux/msg.h>
 #include <linux/importance.h>
+#include <linux/ipc.h>
 
 struct kern_msg {
 	struct list_head             list;

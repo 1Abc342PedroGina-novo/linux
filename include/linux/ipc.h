@@ -54,6 +54,10 @@ struct ipc_kobject { //For SysFS
 		u32               io_bits;
 	};
 	refcount_t                    atomic_reference;
+	unsigned long
+	  kobject_stable               : 1,
+	  kobject_permanent            : 1,
+	  kobject_movable_send         : 1;
 	union {
 		/* these are dPACed when on a port header */
 		const void                     *iol_pointer;

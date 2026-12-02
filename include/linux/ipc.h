@@ -42,29 +42,32 @@ enum IPC_TYPE {
 	IPC_REPLY
 };
 
-struct ipc_kobject { //For SysFS
-	spinlock_t                    lock;
+struct ipc_kobject {
+	struct kobject                kobj;      
+	spinlock_t                    lock;      
+
 	union {
 		struct {
-			enum IPC_TYPE      state;
+			u16                state;     
 			u8                 filtered  : 1;
-			u8                 unused1 : 4;
+			u8                 unused1   : 7;
 			u8                 unused2;
 		};
-		u32               io_bits;
+		u32                        io_bits;
 	};
+
 	unsigned long
-	  kobject_stable               : 1,
-	  kobject_permanent            : 1,
-	  kobject_movable_send         : 1;
+		kobject_stable               : 1,
+		kobject_permanent            : 1,
+		kobject_movable_send         : 1;
+
 	union {
-		/* these are dPACed when on a port header */
-		const void                     *iol_pointer;
-		unsigned long                   ioo_value;
-		struct kobject			*kobject;
-		ktime_t				time;
+		const void                 *iol_pointer;
+		unsigned long               ioo_value;
+		ktime_t                     time;
 	};
 };
+
 
 struct kern_ipc_pset {
 	struct ipc_kobject      sysfs_kobject;

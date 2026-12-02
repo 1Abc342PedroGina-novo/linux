@@ -53,7 +53,7 @@ struct ipc_kobject { //For SysFS
 		};
 		u32               io_bits;
 	};
-	refcount_t                    atomic_reference;
+	struct kref                   atomic_reference;
 	unsigned long
 	  kobject_stable               : 1,
 	  kobject_permanent            : 1,
@@ -67,7 +67,11 @@ struct ipc_kobject { //For SysFS
 	};
 };
 
-
+struct kern_ipc_pset {
+	struct ipc_kobject      sysfs_kobject;
+	wait_queue_head_t       wq;
+	struct klist            ips_klist;
+};
 /* used by in-kernel data structures */
 struct kern_ipc_perm {
 	struct ipc_perm_space		*space;

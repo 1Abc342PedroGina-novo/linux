@@ -43,17 +43,16 @@ enum IPC_TYPE {
 };
 
 struct ipc_kobject { //For SysFS
+	spinlock_t                    lock;
 	union {
 		struct {
 			enum IPC_TYPE      state;
 			u8                 filtered  : 1;
 			u8                 unused1 : 4;
-			spinlock_t                    lock;
 			u8                 unused2;
 		};
 		u32               io_bits;
 	};
-	struct kref                   atomic_reference;
 	unsigned long
 	  kobject_stable               : 1,
 	  kobject_permanent            : 1,

@@ -63,9 +63,9 @@ struct ipc_kobject { //SysFS, ProcFS
 	struct proc_ops 	      *procfs_ops;
 	struct sysfs_ops	      *sysfs_ops;
 	struct file_operations	      *debugfs_ops;
+	enum ipc_chan_state 	state;
 	union {
 		struct {
-			enum ipc_chan_state 	state;
 			u8                 filtered  : 1;
 			u8                 unused1   : 7;
 			u8                 unused2;

@@ -43,7 +43,7 @@ enum IPC_TYPE {
 };
 
 struct ipc_kobject { //SysFS, ProcFS
-	struct kobject                kobj;      
+	struct kobject                *kobj;      
 	spinlock_t                    lock;      
 	struct kobj_attribute	      *kobject_ops;
 	struct proc_ops 	      *procfs_ops;

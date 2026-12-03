@@ -42,35 +42,63 @@ enum IPC_TYPE {
 	IPC_REPLY
 };
 
-struct ipc_kobject { //SysFS, ProcFS
-	struct kobject                *kobj;      
-	spinlock_t                    lock;      
-	struct kobj_attribute	      *kobject_ops;
-	struct proc_ops 	      *procfs_ops;
-	struct sysfs_ops	      *sysfs_ops;
-	struct file_operations	      *debugfs_ops;
+enum ipc_kobject_life {
+	IPC_KOBJECT_LIVE,
+	IPC_KOBJECT_DEAD,
+};
+
+struct ipc_kobject_ops {
+	int  (*send)(struct ipc_kobject *k, const void __user *buf, size_t len);
+	int  (*recv)(struct ipc_kobject *k, void __user *buf, size_t len);
+	long (*ioctl)(struct ipc_kobject *k, unsigned int cmd, unsigned long arg);
+};
+
+struct ipc_kobject_kobj {
+	struct kobject kobj;
+	struct ipc_kobject *owner;
+};
+
+struct ipc_kobject {
+	struct kobject *kobj;
+	spinlock_t lock;
+	refcount_t ref;
+	enum ipc_kobject_life life;
+
+	const struct ipc_kobject_ops *ops;
+	void *driver_ctx;
+
+	/* char dev para transporte de mensagens */
+	struct cdev cdev;
+	dev_t dev;
+
+	struct kobj_attribute  *kobject_ops;
+	struct proc_ops        *procfs_ops;
+	struct sysfs_ops       *sysfs_ops;
+	struct file_operations *debugfs_ops;
+
 	union {
 		struct {
-			u16                state;     
-			u8                 filtered  : 1;
-			u8                 unused1   : 7;
-			u8                 unused2;
+			u16 state;
+			u8  filtered : 1;
+			u8  unused1  : 7;
+			u8  unused2;
 		};
-		u32                        io_bits;
+		u32 io_bits;
 	};
 
 	unsigned long
-		kobject_stable               : 1,
-		kobject_permanent            : 1,
-		kobject_movable_send         : 1;
+		kobject_stable       : 1,
+		kobject_permanent    : 1,
+		kobject_movable_send : 1;
 
 	union {
-		const void                 *iol_pointer;
-		unsigned long               ioo_value;
-		ktime_t                     time;
+		const void   *iol_pointer;
+		unsigned long ioo_value;
+		ktime_t       time;
 	};
-};
 
+	struct rcu_head rcu;
+};
 
 struct kern_ipc_pset {
 	struct ipc_kobject      sysfs_kobject;

@@ -42,7 +42,7 @@ enum IPC_TYPE {
 	IPC_REPLY
 };
 
-struct ipc_kobject {
+struct ipc_kobject { //SysFS, ProcFS
 	struct kobject                kobj;      
 	spinlock_t                    lock;      
 
@@ -74,6 +74,7 @@ struct kern_ipc_pset {
 	wait_queue_head_t       wq;
 	struct klist            ips_klist;
 };
+
 /* used by in-kernel data structures */
 struct kern_ipc_perm {
 	struct ipc_perm_space		*space;

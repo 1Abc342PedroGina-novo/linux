@@ -692,4 +692,9 @@ static inline int vma_lock_stats_debugfs_init(void) { return 0; }
 static inline void vma_lock_stats_debugfs_exit(void) { }
 #endif
 
+int vma_exclude_readers_for_detach_timeout(struct vm_area_struct *vma,
+					   unsigned long timeout);
+struct vm_area_struct *lock_prev_vma(struct vma_rcu_iter *rvmi,
+				     unsigned long from_addr);
+
 #endif /* _LINUX_MMAP_LOCK_H */

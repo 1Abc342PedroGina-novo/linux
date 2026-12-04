@@ -223,6 +223,94 @@ struct page {
 } _struct_page_alignment;
 
 /*
+ * Exception Fork: when a physical page backing an anonymous writable VMA
+ * is known (or suspected) to be unstable, do not let fork() share it via
+ * COW. Instead, allocate a fresh page in the child and copy the content.
+ *
+ * Reasons are tracked so that diagnostics can distinguish HWPoison from
+ * KASAN/KFENCE findings and from user-requested marks.
+ */
+#ifdef CONFIG_EXCEPTION_FORK
+/*
+ * NR_PAGE_EXCEPTION_REASONS must be a preprocessor constant so that
+ * struct layout is stable under BPF CO-RE and pahole; the enum in
+ * page_exception.h ends with a numeric sentinel for this purpose.
+ */
+#define PAGE_EXCEPTION_REASON_COUNT	NR_PAGE_EXCEPTION_REASONS
+
+struct exception_fork_report {
+	/* Number of pages that matched a risk predicate in the last fork. */
+	atomic_long_t			nr_pages_isolated;
+	/* Number of pages successfully replaced with a private copy. */
+	atomic_long_t			nr_pages_copied;
+	/* Number of pages that could not be replaced (alloc or copy failure). */
+	atomic_long_t			nr_pages_failed;
+	/* Last reason observed; only meaningful if nr_pages_isolated > 0. */
+	atomic_t			last_reason;
+	/* Per-reason counters, indexed by enum page_exception_reason. */
+	atomic_long_t			hits[PAGE_EXCEPTION_REASON_COUNT];
+};
+
+static inline void exception_fork_report_init(struct exception_fork_report *r)
+{
+	int i;
+
+	atomic_long_set(&r->nr_pages_isolated, 0);
+	atomic_long_set(&r->nr_pages_copied, 0);
+	atomic_long_set(&r->nr_pages_failed, 0);
+	atomic_set(&r->last_reason, PAGE_EXC_NONE);
+	for (i = 0; i < PAGE_EXCEPTION_REASON_COUNT; i++)
+		atomic_long_set(&r->hits[i], 0);
+}
+
+
+/*
+ * Return true if @page must be replaced with a private copy in the child.
+ * On true, @reason_out receives the detected reason.
+ *
+ * Must be callable from fork context (may inspect page flags and side
+ * tables); must not sleep.
+ */
+bool page_is_exception_candidate(const struct page *page,
+				 enum page_exception_reason *reason_out);
+
+/* Persistently mark @page so that future forks observe the reason. */
+int page_set_exception(struct page *page, enum page_exception_reason reason);
+
+/* Clear a previously set mark (e.g. after successful page migration). */
+void page_clear_exception(struct page *page);
+
+/* Mark every anonymous writable page of @vma for the next fork. */
+void exception_fork_mark_vma(struct mm_struct *mm, struct vm_area_struct *vma);
+
+/* Enforce-mode hook called from dup_mmap() after copy_page_range(). */
+void exception_fork_handle_vma(struct mm_struct *newmm,
+			       struct vm_area_struct *vma);
+
+/* Heuristic pre-scan; does not modify state. */
+void exception_fork_scan_parent(struct mm_struct *oldmm);
+
+/* 0 = off, 1 = report only, 2 = enforce. */
+extern unsigned int exception_fork_mode;
+
+#else /* !CONFIG_EXCEPTION_FORK */
+
+static inline bool page_is_exception_candidate(const struct page *page,
+					       enum page_exception_reason *r)
+{ return false; }
+static inline int page_set_exception(struct page *page,
+				     enum page_exception_reason reason)
+{ return -EOPNOTSUPP; }
+static inline void page_clear_exception(struct page *page) { }
+static inline void exception_fork_mark_vma(struct mm_struct *mm,
+					   struct vm_area_struct *vma) { }
+static inline void exception_fork_handle_vma(struct mm_struct *newmm,
+					     struct vm_area_struct *vma) { }
+static inline void exception_fork_scan_parent(struct mm_struct *oldmm) { }
+
+#endif /* CONFIG_EXCEPTION_FORK */
+
+/*
  * struct encoded_page - a nonexistent type marking this pointer
  *
  * An 'encoded_page' pointer is a pointer to a regular 'struct page', but

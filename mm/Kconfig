@@ -19,6 +19,15 @@ menuconfig SWAP
 	  used to provide more virtual memory than the actual RAM present
 	  in your computer.  If unsure say Y.
 
+config MM_VMA_LOCK_STATS
+	bool "Per-VMA lock contention statistics"
+	depends on DEBUG_FS
+	default n
+	help
+	  Track per-VMA and per-mm lock acquisition and contention statistics,
+	  exposed via debugfs at /sys/kernel/debug/vma_lock_stats.
+	  Adds a small amount of overhead to lock fast paths.
+
 config ZSWAP
 	bool "Compressed cache for swap pages"
 	depends on SWAP

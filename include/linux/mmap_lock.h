@@ -17,12 +17,6 @@ extern int rcuwait_wake_up(struct rcuwait *w);
 #define MMAP_LOCK_INITIALIZER(name) \
 	.mmap_lock = __RWSEM_INITIALIZER((name).mmap_lock),
 
-/* Tie a VMA iterator to mm write lock state at iterator initialisation. */
-struct vma_rcu_iter {
-	struct mm_struct *mm;
-	struct vma_iterator *vmi;
-	unsigned int mm_wr_seq;
-};
 
 DECLARE_TRACEPOINT(mmap_lock_start_locking);
 DECLARE_TRACEPOINT(mmap_lock_acquire_returned);

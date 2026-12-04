@@ -1592,6 +1592,18 @@ struct vma_iterator {
 	struct ma_state mas;
 };
 
+enum vma_iter_direction {
+	VMA_ITER_FORWARD,
+	VMA_ITER_BACKWARD,
+};
+
+struct vma_rcu_iter {
+	struct mm_struct *mm;
+	struct vma_iterator *vmi;
+	unsigned int mm_wr_seq;
+	enum vma_iter_direction dir;   /* novo */
+};
+
 #define VMA_ITERATOR(name, __mm, __addr)				\
 	struct vma_iterator name = {					\
 		.mas = {						\

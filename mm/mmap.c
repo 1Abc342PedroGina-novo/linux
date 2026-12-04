@@ -1812,6 +1812,25 @@ __latent_entropy int dup_mmap(struct mm_struct *mm, struct mm_struct *oldmm)
 		if (!vma_test(tmp, VMA_WIPEONFORK_BIT))
 			retval = copy_page_range(tmp, mpnt);
 
+#ifdef CONFIG_EXCEPTION_FORK
+		/*
+		 * Exception Fork: after copy_page_range() installs COW
+		 * PTEs in the child, rewrite the ones backing risky
+		 * physical pages into private copies.
+		 *
+		 * The hook only runs in enforce mode (sysctl == 2) and is
+		 * a no-op otherwise. It is safe under mmap_write_lock
+		 * (held by this function); it takes only the PTE lock.
+		 *
+		 * On error, retval is left untouched so the normal
+		 * loop_out cleanup path is used; pages already replaced
+		 * are freed by exit_mmap() through mmput() on failure.
+		 */
+		if (!retval && exception_fork_mode == 2 &&
+		    (vma_test(tmp, VMA_EXCEPT_FORK_BIT) ||
+		     vma_may_contain_exception_pages(tmp)))
+			exception_fork_handle_vma(mm, tmp);
+#endif
 		if (retval) {
 			mpnt = vma_next(&vmi);
 			goto loop_out;

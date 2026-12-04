@@ -1044,6 +1044,11 @@ struct vm_area_struct {
 #ifdef CONFIG_NUMA_BALANCING
 	struct vma_numab_state *numab_state;	/* NUMA Balancing state */
 #endif
+
+#ifdef CONFIG_MM_VMA_LOCK_STATS
+	struct vma_lock_stats lock_stats;
+#endif
+
 	/*
 	 * Used to keep track of firstly, whether the VMA is attached, secondly,
 	 * if attached, how many read locks are taken, and thirdly, if the
@@ -1268,6 +1273,9 @@ struct mm_struct {
 		struct sched_cache_group *sched_cache_grp;
 #ifdef CONFIG_MMU
 		atomic_long_t pgtables_bytes;	/* size of all page tables */
+#endif
+#ifdef CONFIG_MM_VMA_LOCK_STATS
+	struct vma_lock_stats mm_lock_stats;
 #endif
 		int map_count;			/* number of VMAs */
 

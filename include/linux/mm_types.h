@@ -230,7 +230,16 @@ struct page {
  * Reasons are tracked so that diagnostics can distinguish HWPoison from
  * KASAN/KFENCE findings and from user-requested marks.
  */
+
+#ifndef CONFIG_EXCEPTION_FORK
+
+#define VM_EXCEPT_FORK
+
+#endif
+
 #ifdef CONFIG_EXCEPTION_FORK
+
+#define VM_EXCEPT_FORK	0x00000008	
 /*
  * NR_PAGE_EXCEPTION_REASONS must be a preprocessor constant so that
  * struct layout is stable under BPF CO-RE and pahole; the enum in

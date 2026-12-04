@@ -660,4 +660,36 @@ static inline int mmap_lock_is_contended(struct mm_struct *mm)
 	return rwsem_is_contended(&mm->mmap_lock);
 }
 
+/* include/linux/mmap_lock.h */
+#ifdef CONFIG_MM_VMA_LOCK_STATS
+struct vma_lock_stats {
+	atomic_long_t read_acquires;
+	atomic_long_t write_acquires;
+	atomic_long_t exclude_waits;
+	atomic_long_t exclude_cycles;
+	atomic_long_t detach_waits;
+	atomic_long_t contention_events;
+};
+
+void vma_lock_stats_init(struct vma_lock_stats *s);
+void vma_lock_stats_account_read(struct vma_lock_stats *s);
+void vma_lock_stats_account_write(struct vma_lock_stats *s);
+void vma_lock_stats_account_exclude_wait(struct vma_lock_stats *s);
+void vma_lock_stats_account_exclude_cycle(struct vma_lock_stats *s);
+void vma_lock_stats_account_detach_wait(struct vma_lock_stats *s);
+void vma_lock_stats_account_contention(struct vma_lock_stats *s);
+int vma_lock_stats_debugfs_init(void);
+void vma_lock_stats_debugfs_exit(void);
+#else
+static inline void vma_lock_stats_init(struct vma_lock_stats *s) { }
+static inline void vma_lock_stats_account_read(struct vma_lock_stats *s) { }
+static inline void vma_lock_stats_account_write(struct vma_lock_stats *s) { }
+static inline void vma_lock_stats_account_exclude_wait(struct vma_lock_stats *s) { }
+static inline void vma_lock_stats_account_exclude_cycle(struct vma_lock_stats *s) { }
+static inline void vma_lock_stats_account_detach_wait(struct vma_lock_stats *s) { }
+static inline void vma_lock_stats_account_contention(struct vma_lock_stats *s) { }
+static inline int vma_lock_stats_debugfs_init(void) { return 0; }
+static inline void vma_lock_stats_debugfs_exit(void) { }
+#endif
+
 #endif /* _LINUX_MMAP_LOCK_H */

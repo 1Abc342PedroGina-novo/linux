@@ -96,6 +96,30 @@ static void cma_clear_bitmap(struct cma *cma, const struct cma_memrange *cmr,
 	spin_unlock_irqrestore(&cma->lock, flags);
 }
 
+/**
+ * cma_get_available - get available pages in a CMA area
+ * @cma: CMA area
+ *
+ * Return: number of currently available (free) pages in the CMA area
+ */
+unsigned long cma_get_available(const struct cma *cma)
+{
+	return cma->available_count;
+}
+EXPORT_SYMBOL_GPL(cma_get_available);
+
+/**
+ * cma_get_total - get total pages in a CMA area
+ * @cma: CMA area
+ *
+ * Return: total number of pages managed by the CMA area
+ */
+unsigned long cma_get_total(const struct cma *cma)
+{
+	return cma->count;
+}
+EXPORT_SYMBOL_GPL(cma_get_total);
+
 /*
  * Check if a CMA area contains no ranges that intersect with
  * multiple zones. Store the result in the flags in case

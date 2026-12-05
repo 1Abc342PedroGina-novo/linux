@@ -1109,6 +1109,9 @@ int cma_for_each_area(int (*it)(struct cma *cma, void *data), void *data)
 {
 	int i;
 
+	if (!it)
+		return -EINVAL;
+
 	for (i = 0; i < cma_area_count; i++) {
 		int ret = it(&cma_areas[i], data);
 

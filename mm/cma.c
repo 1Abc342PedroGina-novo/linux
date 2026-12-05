@@ -435,6 +435,23 @@ static phys_addr_t __init cma_alloc_mem(phys_addr_t base, phys_addr_t size,
 	return addr;
 }
 
+/**
+ * cma_declare_contiguous_multi() - reserve CMA area possibly across ranges
+ * @total_size: Total size of the CMA area (in bytes)
+ * @align: Alignment for the CMA area, must be power of 2
+ * @order_per_bit: Order of pages represented by one bit on bitmap
+ * @name: The name of the area, or NULL for auto-generated name
+ * @res_cma: Pointer to store the created cma region
+ * @nid: NUMA node id, or %NUMA_NO_NODE for any node
+ *
+ * This function attempts to create a CMA area with a total size of
+ * @total_size. It first tries a single contiguous allocation, and
+ * if that fails, it selects the largest free memory ranges above 4G
+ * and allocates from them bottom-up.
+ *
+ * Return: 0 on success, negative error code on failure.
+ */
+
 static int __init __cma_declare_contiguous_nid(phys_addr_t *basep,
 			phys_addr_t size, phys_addr_t limit,
 			phys_addr_t alignment, unsigned int order_per_bit,

@@ -235,8 +235,8 @@ int dma_release_from_dev_coherent(struct device *dev, int order, void *vaddr)
 static int __dma_mmap_from_coherent(struct dma_coherent_mem *mem,
 		struct vm_area_struct *vma, void *vaddr, size_t size, int *ret)
 {
-	if (mem && vaddr >= mem->virt_base && vaddr + size <=
-		   (mem->virt_base + ((dma_addr_t)mem->size << PAGE_SHIFT))) {
+	if (mem && vaddr >= mem->virt_base &&
+	    size <= (size_t)(mem->virt_base + ((dma_addr_t)mem->size << PAGE_SHIFT) - vaddr)) {
 		const pgoff_t pgoff_start = vma_start_pgoff(vma);
 		const pgoff_t pgoff_end = vma_end_pgoff(vma);
 		int start = (vaddr - mem->virt_base) >> PAGE_SHIFT;

@@ -303,8 +303,11 @@ int __init cma_init_reserved_mem(phys_addr_t base, phys_addr_t size,
 	int ret;
 
 	/* Sanity checks */
-	if (!size || !memblock_is_region_reserved(base, size))
+	if (!size || !memblock_is_region_reserved(base, size)) {
+		pr_err("Invalid reserved memory region: base=%pa, size=%pa\n",
+		       &base, &size);
 		return -EINVAL;
+	}
 
 	/*
 	 * CMA uses CMA_MIN_ALIGNMENT_BYTES as alignment requirement which
